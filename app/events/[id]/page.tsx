@@ -56,6 +56,10 @@ export default async function EventDetailPage({ params }: Props) {
     api.balance(event.id),
   ]);
 
+  // A removed line is zeroed, not deleted, so its id is never reused — it's
+  // no longer actually published, so don't show it as part of the budget.
+  const publishedBudgetLines = budgetLines.filter((line) => line.amount !== "0");
+
   const sponsored = sponsorships.reduce((sum, s) => sum + BigInt(s.amount), BigInt(0));
   const progress = percent(event.balance, event.funding_goal);
 
@@ -144,7 +148,7 @@ export default async function EventDetailPage({ params }: Props) {
 
             <section>
               <h2 className="text-xl font-semibold mb-4">Budget</h2>
-              {budgetLines.length === 0 ? (
+              {publishedBudgetLines.length === 0 ? (
                 <p className="text-slate-500 text-sm border border-dashed border-white/10 rounded-xl p-6">
                   {event.status === "Active"
                     ? "The organizer hasn't published a budget yet."
@@ -152,7 +156,7 @@ export default async function EventDetailPage({ params }: Props) {
                 </p>
               ) : (
                 <ul className="bg-slate-900 border border-white/10 rounded-xl divide-y divide-white/10">
-                  {budgetLines.map((line) => (
+                  {publishedBudgetLines.map((line) => (
                     <li key={line.id} className="p-4 text-sm">
                       <div className="flex justify-between gap-4 mb-1">
                         <span className="font-medium">{line.purpose}</span>

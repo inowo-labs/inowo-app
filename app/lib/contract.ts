@@ -266,6 +266,19 @@ export const inowo = {
       sign
     ),
 
+  /**
+   * Removes a budget line published by mistake. Allowed under the same
+   * conditions as addBudgetLine; frees its amount back against the funding
+   * goal. The line ID is never reused.
+   */
+  removeBudgetLine: (organizer: string, eventId: number, lineId: number, sign: Signer) =>
+    invoke(
+      organizer,
+      "remove_budget_line",
+      [address(organizer), u32(eventId), u32(lineId)],
+      sign
+    ),
+
   /** Attaches a SHA-256 receipt hash (hex-encoded) to a payout, once, as proof of spend. */
   attachReceipt: (
     organizer: string,

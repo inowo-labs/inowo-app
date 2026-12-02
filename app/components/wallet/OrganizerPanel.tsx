@@ -56,6 +56,9 @@ export default function OrganizerPanel({
   const { address, sign } = useWallet();
   const { busy, outcome, run } = useTransaction();
   const [pending, setPending] = useState<Pending>(null);
+  // A removed line is zeroed, not deleted, so its id is never reused — filter
+  // it out of every display; it never has anything left to release either.
+  const publishedLines = budgetLines.filter((l) => l.amount !== "0");
 
   if (address !== organizer || status === "Cancelled") return null;
 
@@ -89,7 +92,7 @@ export default function OrganizerPanel({
         <AddBudgetLineForm
           remaining={
             BigInt(fundingGoal) -
-            budgetLines.reduce((sum, l) => sum + BigInt(l.amount), BigInt(0))
+            publishedLines.reduce((sum, l) => sum + BigInt(l.amount), BigInt(0))
           }
           busy={busy}
           onSubmit={(recipient, amount, purpose) =>
@@ -101,7 +104,19 @@ export default function OrganizerPanel({
         />
       )}
 
-      {budgetLines.length > 0 && <BudgetLinesList lines={budgetLines} />}
+      {publishedLines.length > 0 && (
+        <BudgetLinesList
+          lines={publishedLines}
+          removable={status === "Active" && balance === "0"}
+          busy={busy}
+          onRemove={(lineId) =>
+            run(
+              () => inowo.removeBudgetLine(organizer, eventId, lineId, sign),
+              "Budget line removed."
+            )
+          }
+        />
+      )}
 
       {status === "Active" &&
         (pending ? (
@@ -372,16 +387,38 @@ function AddBudgetLineForm({
   );
 }
 
-function BudgetLinesList({ lines }: { lines: BudgetLine[] }) {
+function BudgetLinesList({
+  lines,
+  removable,
+  busy,
+  onRemove,
+}: {
+  lines: BudgetLine[];
+  removable: boolean;
+  busy: boolean;
+  onRemove: (lineId: number) => Promise<boolean>;
+}) {
   return (
     <div className="pb-3 border-b border-white/10">
       <p className="text-xs text-slate-500 mb-2">Published budget</p>
       <ul className="space-y-1">
         {lines.map((l) => (
-          <li key={l.id} className="flex justify-between text-sm">
+          <li key={l.id} className="flex justify-between gap-3 text-sm">
             <span className="text-slate-300">{l.purpose}</span>
-            <span className="font-mono text-slate-400">
-              {formatUsdc(l.released)} / {formatUsdc(l.amount)}
+            <span className="flex items-baseline gap-2">
+              <span className="font-mono text-slate-400">
+                {formatUsdc(l.released)} / {formatUsdc(l.amount)}
+              </span>
+              {removable && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onRemove(l.id)}
+                  className="text-xs text-red-400 hover:text-red-300 disabled:opacity-50"
+                >
+                  Remove
+                </button>
+              )}
             </span>
           </li>
         ))}
