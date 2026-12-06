@@ -48,6 +48,7 @@ export default async function CheckInPage({ params }: Props) {
         <CheckInPanel
           eventId={event.id}
           organizer={event.organizer}
+          status={event.status}
           tierNames={tiers.map((t) => t.name)}
         />
       </div>

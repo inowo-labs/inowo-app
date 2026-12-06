@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { contractErrorCode, friendlyError, inowo, type Ticket } from "../../lib/contract";
 import { formatUsdc, shortAddress } from "../../lib/format";
+import type { EventStatus } from "../../lib/types";
 import ConnectButton from "./ConnectButton";
 import { panelClass } from "./styles";
 import { useWallet } from "./WalletProvider";
@@ -10,6 +11,7 @@ import { useWallet } from "./WalletProvider";
 interface Props {
   eventId: number;
   organizer: string;
+  status: EventStatus;
   tierNames: string[];
 }
 
@@ -23,7 +25,7 @@ type Lookup =
 /** Shown right after a check-in attempt, replacing the ticket details until the next lookup. */
 type Result = { kind: "admitted" } | { kind: "already-used" } | { kind: "error"; message: string };
 
-export default function CheckInPanel({ eventId, organizer, tierNames }: Props) {
+export default function CheckInPanel({ eventId, organizer, status, tierNames }: Props) {
   const { address, sign } = useWallet();
   const [ticketIdInput, setTicketIdInput] = useState("");
   const [lookup, setLookup] = useState<Lookup>({ status: "idle" });
@@ -47,6 +49,17 @@ export default function CheckInPanel({ eventId, organizer, tierNames }: Props) {
         <p className="text-sm text-slate-400">
           Only <span className="font-mono">{shortAddress(organizer)}</span>, this event&apos;s
           organizer, can check tickets in.
+        </p>
+      </div>
+    );
+  }
+
+  if (status === "Cancelled") {
+    return (
+      <div className={panelClass}>
+        <p className="text-sm text-slate-400">
+          This event was cancelled — check-in is closed. Ticket holders can claim a refund
+          instead.
         </p>
       </div>
     );
