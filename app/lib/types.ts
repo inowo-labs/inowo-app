@@ -56,6 +56,16 @@ export interface Payout {
   receipt_uri: string | null;
 }
 
+export interface EventTicket {
+  id: number;
+  event_id: number;
+  tier_index: number;
+  owner: string;
+  redeemed: boolean;
+  price_paid: string;
+  refunded: boolean;
+}
+
 export interface EventBalance {
   event_id: number;
   balance: string;

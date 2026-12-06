@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
-import { friendlyError, inowo, type Ticket } from "../../lib/contract";
+import { friendlyError, inowo } from "../../lib/contract";
 import { formatUsdc } from "../../lib/format";
-import type { EventStatus } from "../../lib/types";
+import type { EventStatus, EventTicket } from "../../lib/types";
 import ConnectButton from "./ConnectButton";
 import { buttonClass, panelClass } from "./styles";
 import { useWallet } from "./WalletProvider";
@@ -16,17 +16,16 @@ interface OwnedTicket {
   eventStatus: EventStatus;
   ticketId: number;
   tierName: string;
-  ticket: Ticket;
+  ticket: EventTicket;
 }
 
 type RefundOutcome = { ok: boolean; message: string };
 
 /**
- * Scans every event for tickets this wallet owns. There is no efficient
- * "tickets by owner" lookup live on testnet yet (inowo-Contract#35 adds one,
- * not yet deployed), so this reads every ticket of every event directly from
- * the contract and filters client-side. Fine for the handful of events and
- * tickets on testnet today; once #35 is deployed this becomes a single call.
+ * Lists every event, then asks the API for this wallet's tickets in each —
+ * GET /api/events/:id/tickets?owner=, backed by the contract's owner-indexed
+ * get_tickets_by_owner. A fast no-op for every event this wallet never
+ * touched, rather than reading every ticket of every event to find out.
  */
 export default function MyTickets() {
   const { address, sign } = useWallet();
@@ -45,26 +44,23 @@ export default function MyTickets() {
       const found: OwnedTicket[] = [];
 
       for (const event of events) {
-        const [count, tiers] = await Promise.all([
-          api.ticketCount(event.id),
+        const [ownedTickets, tiers] = await Promise.all([
+          api.ticketsByOwner(event.id, address),
           api.tiers(event.id),
         ]);
-        for (let ticketId = 0; ticketId < count; ticketId++) {
-          try {
-            const ticket = await inowo.getTicket(event.id, ticketId);
-            if (ticket.owner === address) {
-              found.push({
-                eventId: event.id,
-                eventName: event.name,
-                eventStatus: event.status,
-                ticketId,
-                tierName: tiers[ticket.tierIndex]?.name ?? "—",
-                ticket,
-              });
-            }
-          } catch {
-            // A single flaky read shouldn't fail the whole scan; skip it.
-          }
+        // get_tickets_by_owner is a history, not a live "currently owned"
+        // list — it also returns a ticket this wallet once held but has
+        // since transferred away. Each ticket's own `owner` says whether
+        // it's still current.
+        for (const ticket of ownedTickets.filter((t) => t.owner === address)) {
+          found.push({
+            eventId: event.id,
+            eventName: event.name,
+            eventStatus: event.status,
+            ticketId: ticket.id,
+            tierName: tiers[ticket.tier_index]?.name ?? "—",
+            ticket,
+          });
         }
       }
       setTickets(found);
@@ -158,7 +154,7 @@ export default function MyTickets() {
                   {eventName}
                 </Link>
                 <p className="text-sm text-slate-400 mt-1">
-                  {tierName} · Ticket #{ticketId} · {formatUsdc(ticket.pricePaid)}
+                  {tierName} · Ticket #{ticketId} · {formatUsdc(ticket.price_paid)}
                 </p>
               </div>
               <StatusPill ticket={ticket} eventStatus={eventStatus} />
@@ -186,7 +182,7 @@ export default function MyTickets() {
   );
 }
 
-function StatusPill({ ticket, eventStatus }: { ticket: Ticket; eventStatus: EventStatus }) {
+function StatusPill({ ticket, eventStatus }: { ticket: EventTicket; eventStatus: EventStatus }) {
   if (ticket.refunded) return <Pill tone="amber">Refunded</Pill>;
   if (eventStatus === "Cancelled") return <Pill tone="amber">Refund available</Pill>;
   if (ticket.redeemed) return <Pill tone="slate">Checked in</Pill>;

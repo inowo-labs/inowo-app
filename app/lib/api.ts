@@ -1,6 +1,7 @@
 import type {
   BudgetLine,
   EventBalance,
+  EventTicket,
   InowoEvent,
   Payout,
   Sponsorship,
@@ -41,4 +42,7 @@ export const api = {
   payouts: (id: number) => get<Payout[]>(`/api/events/${id}/payouts`),
   budgetLines: (id: number) => get<BudgetLine[]>(`/api/events/${id}/budget-lines`),
   balance: (id: number) => get<EventBalance>(`/api/events/${id}/balance`),
+  /** Every ticket `owner` has ever held for this event — up to 50; see inowo-api's docs. */
+  ticketsByOwner: (id: number, owner: string) =>
+    get<EventTicket[]>(`/api/events/${id}/tickets?owner=${encodeURIComponent(owner)}`),
 };
