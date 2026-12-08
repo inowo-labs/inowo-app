@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
-import { friendlyError, inowo } from "../../lib/contract";
+import { friendlyError, inowo, isStellarAddress } from "../../lib/contract";
 import { formatUsdc } from "../../lib/format";
 import type { EventStatus, EventTicket } from "../../lib/types";
 import ConnectButton from "./ConnectButton";
-import { buttonClass, panelClass } from "./styles";
+import { buttonClass, inputClass, panelClass } from "./styles";
 import { useWallet } from "./WalletProvider";
 
 interface OwnedTicket {
@@ -19,7 +19,7 @@ interface OwnedTicket {
   ticket: EventTicket;
 }
 
-type RefundOutcome = { ok: boolean; message: string };
+type ActionOutcome = { ok: boolean; message: string };
 
 /**
  * Lists every event, then asks the API for this wallet's tickets in each —
@@ -33,7 +33,9 @@ export default function MyTickets() {
   const [tickets, setTickets] = useState<OwnedTicket[]>([]);
   const [scanError, setScanError] = useState<string | null>(null);
   const [refunding, setRefunding] = useState<string | null>(null);
-  const [outcomes, setOutcomes] = useState<Record<string, RefundOutcome>>({});
+  const [outcomes, setOutcomes] = useState<Record<string, ActionOutcome>>({});
+  const [transferOpen, setTransferOpen] = useState<string | null>(null);
+  const [transferring, setTransferring] = useState<string | null>(null);
 
   const scan = useCallback(async () => {
     if (!address) return;
@@ -95,6 +97,22 @@ export default function MyTickets() {
     }
   }
 
+  async function doTransfer(eventId: number, ticketId: number, to: string) {
+    if (!address) return;
+    const key = `${eventId}-${ticketId}`;
+    setTransferring(key);
+    try {
+      await inowo.transferTicket(address, eventId, ticketId, to, sign);
+      setOutcomes((o) => ({ ...o, [key]: { ok: true, message: "Transferred." } }));
+      setTransferOpen(null);
+      await scan();
+    } catch (err) {
+      setOutcomes((o) => ({ ...o, [key]: { ok: false, message: friendlyError(err) } }));
+    } finally {
+      setTransferring(null);
+    }
+  }
+
   if (!address) {
     return (
       <div className={panelClass}>
@@ -142,6 +160,7 @@ export default function MyTickets() {
         const key = `${eventId}-${ticketId}`;
         const outcome = outcomes[key];
         const canRefund = eventStatus === "Cancelled" && !ticket.refunded;
+        const canTransfer = eventStatus === "Active" && !ticket.redeemed;
 
         return (
           <li key={key} className={panelClass}>
@@ -170,6 +189,22 @@ export default function MyTickets() {
               </button>
             )}
 
+            {canTransfer &&
+              (transferOpen === key ? (
+                <TransferForm
+                  busy={transferring === key}
+                  onCancel={() => setTransferOpen(null)}
+                  onSubmit={(to) => doTransfer(eventId, ticketId, to)}
+                />
+              ) : (
+                <button
+                  onClick={() => setTransferOpen(key)}
+                  className="mt-4 text-sm text-violet-400 hover:text-violet-300"
+                >
+                  Transfer to another wallet
+                </button>
+              ))}
+
             {outcome && (
               <p className={`text-sm mt-3 ${outcome.ok ? "text-emerald-400" : "text-red-400"}`}>
                 {outcome.message}
@@ -179,6 +214,51 @@ export default function MyTickets() {
         );
       })}
     </ul>
+  );
+}
+
+function TransferForm({
+  busy,
+  onCancel,
+  onSubmit,
+}: {
+  busy: boolean;
+  onCancel: () => void;
+  onSubmit: (to: string) => void;
+}) {
+  const [to, setTo] = useState("");
+  const valid = isStellarAddress(to);
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) onSubmit(to.trim());
+      }}
+      className="mt-4 space-y-2"
+    >
+      <input
+        placeholder="Recipient address (G…)"
+        value={to}
+        onChange={(e) => setTo(e.target.value)}
+        className={`${inputClass} font-mono`}
+        spellCheck={false}
+        autoFocus
+      />
+      <div className="flex gap-2">
+        <button type="submit" disabled={busy || !valid} className={`${buttonClass} flex-1`}>
+          {busy ? "Transferring…" : "Confirm transfer"}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={busy}
+          className="border border-white/15 hover:border-white/30 text-sm font-medium px-4 rounded-lg transition-colors disabled:opacity-50"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }
 

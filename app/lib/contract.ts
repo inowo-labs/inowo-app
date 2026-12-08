@@ -195,6 +195,20 @@ export const inowo = {
     };
   },
 
+  /**
+   * Hands a ticket to another address, e.g. when the current owner can no
+   * longer attend. Only while the event is Active and the ticket hasn't
+   * been checked in; the ticket keeps its price paid, so a later refund
+   * goes to whoever owns it at that point.
+   */
+  transferTicket: (from: string, eventId: number, ticketId: number, to: string, sign: Signer) =>
+    invoke(
+      from,
+      "transfer_ticket",
+      [address(from), u32(eventId), u32(ticketId), address(to)],
+      sign
+    ),
+
   redeemTicket: (organizer: string, eventId: number, ticketId: number, sign: Signer) =>
     invoke(
       organizer,
