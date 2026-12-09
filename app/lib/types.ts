@@ -56,6 +56,15 @@ export interface Payout {
   receipt_uri: string | null;
 }
 
+export interface OrganizerStats {
+  events_created: number;
+  events_ended: number;
+  events_cancelled: number;
+  total_raised: string;
+  total_released: string;
+  total_refunded: string;
+}
+
 export interface EventTicket {
   id: number;
   event_id: number;

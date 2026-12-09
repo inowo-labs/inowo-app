@@ -3,6 +3,7 @@ import type {
   EventBalance,
   EventTicket,
   InowoEvent,
+  OrganizerStats,
   Payout,
   Sponsorship,
   TicketTier,
@@ -45,4 +46,12 @@ export const api = {
   /** Every ticket `owner` has ever held for this event — up to 50; see inowo-api's docs. */
   ticketsByOwner: (id: number, owner: string) =>
     get<EventTicket[]>(`/api/events/${id}/tickets?owner=${encodeURIComponent(owner)}`),
+  /** An organizer's on-chain track record; all zeros if the address never organized anything. */
+  organizerStats: (address: string) =>
+    get<OrganizerStats>(`/api/addresses/${encodeURIComponent(address)}/organizer-stats`),
+  /** Up to 50 event IDs this address has ever created, oldest first. */
+  organizerEvents: (address: string) =>
+    get<{ data: number[]; total: number }>(
+      `/api/addresses/${encodeURIComponent(address)}/organizer-events?limit=50`
+    ),
 };

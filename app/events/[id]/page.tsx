@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
@@ -83,6 +84,13 @@ export default async function EventDetailPage({ params }: Props) {
           </p>
           <p className="text-sm text-slate-500">
             Organized by <AddressLink address={event.organizer} />
+            {" · "}
+            <Link
+              href={`/organizers/${event.organizer}`}
+              className="text-violet-400 hover:text-violet-300"
+            >
+              view track record
+            </Link>
           </p>
         </header>
 
