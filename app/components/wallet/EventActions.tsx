@@ -76,6 +76,7 @@ export default function EventActions({
         <>
           <SponsorForm
             busy={busy}
+            remaining={BigInt(fundingGoal) - BigInt(balance)}
             onSubmit={(amount) =>
               run(
                 () => inowo.sponsorEvent(address, eventId, amount, sign),
@@ -86,6 +87,7 @@ export default function EventActions({
           <BuyTicketForm
             busy={busy}
             tiers={tiers}
+            remaining={BigInt(fundingGoal) - BigInt(balance)}
             onSubmit={(tierIndex) =>
               run(
                 () => inowo.buyTicket(address, eventId, tierIndex, sign),
@@ -141,14 +143,29 @@ function ExpireEventPanel({
 
 function SponsorForm({
   busy,
+  remaining,
   onSubmit,
 }: {
   busy: boolean;
+  /** Stroops still unfunded against the event's funding goal. */
+  remaining: bigint;
   onSubmit: (amount: bigint) => void;
 }) {
   const [input, setInput] = useState("");
   const amount = parseUsdc(input);
-  const valid = amount !== null && amount > BigInt(0);
+  const valid = amount !== null && amount > BigInt(0) && amount <= remaining;
+  const error =
+    amount !== null && amount > BigInt(0) && amount > remaining
+      ? `Only ${formatUsdc(remaining)} is left of the funding goal.`
+      : null;
+
+  if (remaining <= BigInt(0)) {
+    return (
+      <p className="text-sm text-slate-400">
+        This event has reached its funding goal and can&apos;t take more.
+      </p>
+    );
+  }
 
   return (
     <form
@@ -169,6 +186,7 @@ function SponsorForm({
         onChange={(e) => setInput(e.target.value)}
         className={inputClass}
       />
+      {error && <p className="text-xs text-red-400">{error}</p>}
       <button type="submit" disabled={busy || !valid} className={buttonClass}>
         {busy ? "Waiting for confirmation…" : "Sponsor"}
       </button>
@@ -179,22 +197,28 @@ function SponsorForm({
 function BuyTicketForm({
   busy,
   tiers,
+  remaining,
   onSubmit,
 }: {
   busy: boolean;
   tiers: TicketTier[];
+  /** Stroops still unfunded against the event's funding goal. */
+  remaining: bigint;
   onSubmit: (tierIndex: number) => void;
 }) {
-  const firstAvailable = tiers.findIndex((t) => t.tickets_sold < t.supply_cap);
+  const takeable = (t: TicketTier) => t.tickets_sold < t.supply_cap && BigInt(t.price) <= remaining;
+  const firstAvailable = tiers.findIndex(takeable);
   const [tierIndex, setTierIndex] = useState(Math.max(firstAvailable, 0));
   const tier = tiers[tierIndex];
   const soldOut = !tier || tier.tickets_sold >= tier.supply_cap;
+  const overGoal = !!tier && !soldOut && BigInt(tier.price) > remaining;
+  const blocked = soldOut || overGoal;
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!soldOut) onSubmit(tierIndex);
+        if (!blocked) onSubmit(tierIndex);
       }}
       className="space-y-2"
     >
@@ -208,14 +232,29 @@ function BuyTicketForm({
         className={inputClass}
       >
         {tiers.map((t, i) => (
-          <option key={t.name} value={i} disabled={t.tickets_sold >= t.supply_cap}>
+          <option key={t.name} value={i} disabled={!takeable(t)}>
             {t.name} — {formatUsdc(t.price)}
-            {t.tickets_sold >= t.supply_cap ? " (sold out)" : ""}
+            {t.tickets_sold >= t.supply_cap
+              ? " (sold out)"
+              : BigInt(t.price) > remaining
+                ? " (over the funding goal)"
+                : ""}
           </option>
         ))}
       </select>
-      <button type="submit" disabled={busy || soldOut} className={buttonClass}>
-        {busy ? "Waiting for confirmation…" : soldOut ? "Sold out" : "Buy ticket"}
+      {overGoal && (
+        <p className="text-xs text-red-400">
+          Only {formatUsdc(remaining)} is left of the funding goal.
+        </p>
+      )}
+      <button type="submit" disabled={busy || blocked} className={buttonClass}>
+        {busy
+          ? "Waiting for confirmation…"
+          : soldOut
+            ? "Sold out"
+            : overGoal
+              ? "Over the funding goal"
+              : "Buy ticket"}
       </button>
     </form>
   );

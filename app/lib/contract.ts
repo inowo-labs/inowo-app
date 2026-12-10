@@ -365,6 +365,8 @@ const CONTRACT_ERRORS: Record<number, string> = {
   30: "There's no budget line with that ID for this event.",
   31: "That would release more than this budget line allows.",
   32: "That would push the published budget past the event's funding goal.",
+  33: "This tier already has a sale, so it can no longer be edited.",
+  34: "That would push the event's balance past its funding goal.",
 };
 
 /**
