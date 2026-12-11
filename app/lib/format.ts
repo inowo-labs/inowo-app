@@ -22,10 +22,27 @@ export function formatDate(unixSeconds: number): string {
   });
 }
 
+/** For an ISO 8601 timestamp, e.g. a ledger's close time, not a unix-seconds field. */
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+    timeZoneName: "short",
+  });
+}
+
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 
 export function accountUrl(address: string): string {
   return `${EXPLORER}/account/${address}`;
+}
+
+export function txUrl(hash: string): string {
+  return `${EXPLORER}/tx/${hash}`;
 }
 
 /** Percentage of `part` over `whole`, clamped to 0–100. */

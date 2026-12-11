@@ -2,6 +2,7 @@ import type {
   BudgetLine,
   EventBalance,
   EventTicket,
+  FeedPage,
   InowoEvent,
   OrganizerStats,
   Payout,
@@ -53,5 +54,10 @@ export const api = {
   organizerEvents: (address: string) =>
     get<{ data: number[]; total: number }>(
       `/api/addresses/${encodeURIComponent(address)}/organizer-events?limit=50`
+    ),
+  /** Platform-wide feed of what's happened across every event, newest first. */
+  activity: (opts?: { limit?: number; offset?: number }) =>
+    get<FeedPage>(
+      `/api/activity?limit=${opts?.limit ?? 20}&offset=${opts?.offset ?? 0}`
     ),
 };

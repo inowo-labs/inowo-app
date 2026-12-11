@@ -65,6 +65,35 @@ export interface OrganizerStats {
   total_refunded: string;
 }
 
+export type FeedEventType =
+  | "event_created"
+  | "sponsored"
+  | "ticket_purchased"
+  | "funds_released"
+  | "ticket_refunded"
+  | "sponsorship_refunded";
+
+export interface FeedItem {
+  type: FeedEventType;
+  event_id: number;
+  address: string;
+  /** Present for every type except event_created. */
+  amount?: string;
+  /** Present only for ticket_purchased and ticket_refunded. */
+  ticket_id?: number;
+  ledger: number;
+  /** Ledger close time (ISO 8601). */
+  timestamp: string;
+  tx_hash: string;
+}
+
+export interface FeedPage {
+  data: FeedItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export interface EventTicket {
   id: number;
   event_id: number;

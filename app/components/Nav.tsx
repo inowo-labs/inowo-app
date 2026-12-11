@@ -22,6 +22,12 @@ export default function Nav() {
             Dashboard
           </Link>
           <Link
+            href="/activity"
+            className="text-sm text-slate-400 hover:text-white transition-colors"
+          >
+            Activity
+          </Link>
+          <Link
             href="/tickets"
             className="text-sm text-slate-400 hover:text-white transition-colors"
           >
