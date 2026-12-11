@@ -4,7 +4,8 @@ import { connection } from "next/server";
 import Nav from "../components/Nav";
 import AddressLink from "../components/AddressLink";
 import { api } from "../lib/api";
-import { formatDateTime, formatUsdc, shortHash, txUrl } from "../lib/format";
+import { txUrl } from "../lib/contract";
+import { formatDateTime, formatUsdc, shortHash } from "../lib/format";
 import type { FeedEventType, FeedItem } from "../lib/types";
 
 export const metadata: Metadata = {

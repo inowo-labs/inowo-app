@@ -41,10 +41,6 @@ export function accountUrl(address: string): string {
   return `${EXPLORER}/account/${address}`;
 }
 
-export function txUrl(hash: string): string {
-  return `${EXPLORER}/tx/${hash}`;
-}
-
 /** Percentage of `part` over `whole`, clamped to 0–100. */
 export function percent(part: string | bigint, whole: string | bigint): number {
   const w = BigInt(whole);
