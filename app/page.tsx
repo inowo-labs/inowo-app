@@ -1,7 +1,14 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import Nav from "./components/Nav";
+import { api } from "./lib/api";
+import { formatUsdc } from "./lib/format";
+import type { PlatformStats } from "./lib/types";
 
-export default function Home() {
+export default async function Home() {
+  await connection();
+  const stats = await api.stats().catch<PlatformStats | null>(() => null);
+
   return (
     <div className="min-h-screen bg-slate-950 text-white">
       <Nav />
@@ -20,6 +27,20 @@ export default function Home() {
           Every sponsorship, ticket sale, and payout — on-chain, auditable, and
           open to anyone. No hidden ledgers. No closed books.
         </p>
+
+        {stats && stats.total_events > 0 && (
+          <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4 mb-10 text-sm">
+            <Stat label="events" value={String(stats.total_events)} />
+            <Stat
+              label="raised"
+              value={formatUsdc(
+                BigInt(stats.total_sponsored) + BigInt(stats.total_ticket_sales)
+              )}
+            />
+            <Stat label="released" value={formatUsdc(stats.total_released)} />
+          </div>
+        )}
+
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Link
             href="/events"
@@ -116,6 +137,15 @@ export default function Home() {
         </div>
       </footer>
     </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <span>
+      <span className="font-mono font-semibold text-white">{value}</span>{" "}
+      <span className="text-slate-500">{label}</span>
+    </span>
   );
 }
 

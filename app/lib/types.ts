@@ -87,6 +87,14 @@ export interface FeedItem {
   tx_hash: string;
 }
 
+export interface PlatformStats {
+  total_events: number;
+  total_sponsored: string;
+  total_ticket_sales: string;
+  total_released: string;
+  total_refunded: string;
+}
+
 export interface FeedPage {
   data: FeedItem[];
   total: number;

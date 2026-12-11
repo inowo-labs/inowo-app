@@ -6,6 +6,7 @@ import type {
   InowoEvent,
   OrganizerStats,
   Payout,
+  PlatformStats,
   Sponsorship,
   TicketTier,
 } from "./types";
@@ -60,4 +61,6 @@ export const api = {
     get<FeedPage>(
       `/api/activity?limit=${opts?.limit ?? 20}&offset=${opts?.offset ?? 0}`
     ),
+  /** Platform-wide totals: event count plus total sponsored/ticket sales/released/refunded. */
+  stats: () => get<PlatformStats>("/api/stats"),
 };
