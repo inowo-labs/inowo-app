@@ -242,6 +242,9 @@ export default async function EventDetailPage({ params }: Props) {
               organizer={event.organizer}
               balance={balance.balance}
               fundingGoal={event.funding_goal}
+              name={event.name}
+              description={event.description}
+              venue={event.venue}
               payouts={payouts}
               budgetLines={budgetLines}
             />

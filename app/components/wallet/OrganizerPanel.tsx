@@ -25,6 +25,9 @@ interface Props {
   balance: string;
   /** Stroops. */
   fundingGoal: string;
+  name: string;
+  description: string;
+  venue: string;
   payouts: Payout[];
   budgetLines: BudgetLine[];
 }
@@ -50,12 +53,16 @@ export default function OrganizerPanel({
   organizer,
   balance,
   fundingGoal,
+  name,
+  description,
+  venue,
   payouts,
   budgetLines,
 }: Props) {
   const { address, sign } = useWallet();
   const { busy, outcome, run } = useTransaction();
   const [pending, setPending] = useState<Pending>(null);
+  const [editingDetails, setEditingDetails] = useState(false);
   // A removed line is zeroed, not deleted, so its id is never reused — filter
   // it out of every display; it never has anything left to release either.
   const publishedLines = budgetLines.filter((l) => l.amount !== "0");
@@ -87,6 +94,35 @@ export default function OrganizerPanel({
           Check in tickets →
         </Link>
       </div>
+
+      {status === "Active" && balance === "0" && (
+        <>
+          {editingDetails ? (
+            <EditEventDetailsForm
+              initialName={name}
+              initialDescription={description}
+              initialVenue={venue}
+              busy={busy}
+              onCancel={() => setEditingDetails(false)}
+              onSubmit={async (n, d, v) => {
+                const ok = await run(
+                  () => inowo.updateEventDetails(organizer, eventId, n, d, v, sign),
+                  "Event details updated."
+                );
+                if (ok) setEditingDetails(false);
+                return ok;
+              }}
+            />
+          ) : (
+            <button
+              onClick={() => setEditingDetails(true)}
+              className="text-sm text-violet-400 hover:text-violet-300 pb-3 border-b border-white/10 text-left"
+            >
+              Edit event details
+            </button>
+          )}
+        </>
+      )}
 
       {status === "Active" && balance === "0" && (
         <AddBudgetLineForm
@@ -278,6 +314,84 @@ function ReleaseForm({
       <button type="submit" disabled={busy || !valid} className={buttonClass}>
         {busy ? "Waiting for confirmation…" : "Release funds"}
       </button>
+    </form>
+  );
+}
+
+function EditEventDetailsForm({
+  initialName,
+  initialDescription,
+  initialVenue,
+  busy,
+  onCancel,
+  onSubmit,
+}: {
+  initialName: string;
+  initialDescription: string;
+  initialVenue: string;
+  busy: boolean;
+  onCancel: () => void;
+  onSubmit: (name: string, description: string, venue: string) => Promise<boolean>;
+}) {
+  const [name, setName] = useState(initialName);
+  const [description, setDescription] = useState(initialDescription);
+  const [venue, setVenue] = useState(initialVenue);
+  const valid = name.trim().length > 0 && description.trim().length > 0 && venue.trim().length > 0;
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) onSubmit(name.trim(), description.trim(), venue.trim());
+      }}
+      className="space-y-3 pb-3 border-b border-white/10"
+    >
+      <p className="text-sm text-slate-400">
+        Correct a typo before anyone funds this event — this locks the moment
+        the first contribution lands, same as the budget.
+      </p>
+
+      <Field id="edit-name" label="Event name" error={null}>
+        <input
+          id="edit-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+
+      <Field id="edit-venue" label="Venue" error={null}>
+        <input
+          id="edit-venue"
+          value={venue}
+          onChange={(e) => setVenue(e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+
+      <Field id="edit-description" label="Description" error={null}>
+        <textarea
+          id="edit-description"
+          rows={3}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+
+      <div className="flex gap-3">
+        <button type="submit" disabled={busy || !valid} className={`${buttonClass} flex-1`}>
+          {busy ? "Waiting for confirmation…" : "Save"}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={busy}
+          className="border border-white/15 hover:border-white/30 text-sm font-medium px-4 rounded-lg transition-colors disabled:opacity-50"
+        >
+          Cancel
+        </button>
+      </div>
     </form>
   );
 }

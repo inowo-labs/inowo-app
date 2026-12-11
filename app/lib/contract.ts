@@ -293,6 +293,25 @@ export const inowo = {
       sign
     ),
 
+  /**
+   * Corrects an event's name, description, or venue. Only while the event
+   * is Active and before its first sponsorship or ticket sale.
+   */
+  updateEventDetails: (
+    organizer: string,
+    eventId: number,
+    name: string,
+    description: string,
+    venue: string,
+    sign: Signer
+  ) =>
+    invoke(
+      organizer,
+      "update_event_details",
+      [address(organizer), u32(eventId), str(name), str(description), str(venue)],
+      sign
+    ),
+
   /** Attaches a SHA-256 receipt hash (hex-encoded) to a payout, once, as proof of spend. */
   attachReceipt: (
     organizer: string,
@@ -367,6 +386,7 @@ const CONTRACT_ERRORS: Record<number, string> = {
   32: "That would push the published budget past the event's funding goal.",
   33: "This tier already has a sale, so it can no longer be edited.",
   34: "That would push the event's balance past its funding goal.",
+  35: "This event's details can no longer be edited once it has a sponsorship or ticket sale.",
 };
 
 /**
