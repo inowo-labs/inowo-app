@@ -68,6 +68,36 @@ describe("AddTierForm", () => {
 });
 
 describe("OrganizerPanel", () => {
+  it("returns null for a connected wallet that isn't the event's organizer", async () => {
+    const { useWallet } = await import("./WalletProvider");
+    vi.mocked(useWallet).mockReturnValue({
+      address: "GDIFFERENT1234567890123456789012345678",
+      connecting: false,
+      error: null,
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      sign: vi.fn(),
+    });
+
+    const { container } = render(
+      <OrganizerPanel
+        eventId={1}
+        status="Active"
+        organizer={ORGANIZER}
+        balance="0"
+        fundingGoal="20000000"
+        name="Community event"
+        description="Description"
+        venue="Venue"
+        tiers={[]}
+        payouts={[]}
+        budgetLines={[]}
+      />
+    );
+
+    expect(container.firstChild).toBeNull();
+  });
+
   it("closes the end confirmation on Escape", () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "End event" }));
@@ -102,6 +132,46 @@ describe("OrganizerPanel", () => {
     ]);
 
     expect(screen.getAllByLabelText("Fully released")).toHaveLength(1);
+  });
+
+  it("filters out a removed (zeroed) budget line from display", () => {
+    renderPanel([
+      { id: 1, recipient: ORGANIZER, amount: "10000000", purpose: "Venue", released: "5000000" },
+      { id: 2, recipient: ORGANIZER, amount: "0", purpose: "Sound", released: "0" },
+      { id: 3, recipient: ORGANIZER, amount: "5000000", purpose: "Catering", released: "0" },
+    ]);
+
+    expect(screen.getByText("Venue")).toBeTruthy();
+    expect(screen.queryByText("Sound")).toBeNull();
+    expect(screen.getByText("Catering")).toBeTruthy();
+  });
+});
+
+describe("TierList", () => {
+  it("only shows an Edit control for tiers with zero tickets sold", () => {
+    const tiers = [
+      { name: "General", price: "5000000", supply_cap: 100, tickets_sold: 0 },
+      { name: "VIP", price: "10000000", supply_cap: 50, tickets_sold: 5 },
+    ];
+    render(
+      <OrganizerPanel
+        eventId={1}
+        status="Active"
+        organizer={ORGANIZER}
+        balance="0"
+        fundingGoal="20000000"
+        name="Community event"
+        description="Description"
+        venue="Venue"
+        tiers={tiers}
+        payouts={[]}
+        budgetLines={[]}
+      />
+    );
+
+    const editButtons = screen.queryAllByRole("button", { name: "Edit" });
+    expect(editButtons).toHaveLength(1);
+    expect(editButtons[0]).toBeTruthy();
   });
 });
 

@@ -4,14 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import EventActions from "./EventActions";
 
 vi.mock("./WalletProvider", () => ({
-  useWallet: () => ({
+  useWallet: vi.fn(() => ({
     address: null,
     connecting: false,
     error: null,
     connect: vi.fn(),
     disconnect: vi.fn(),
     sign: vi.fn(),
-  }),
+  })),
 }));
 
 vi.mock("./useTransaction", () => ({
@@ -20,7 +20,10 @@ vi.mock("./useTransaction", () => ({
 }));
 
 vi.mock("../../lib/contract", () => ({
-  inowo: {},
+  inowo: {
+    sponsorTotal: vi.fn(),
+    refundSponsorship: vi.fn(),
+  },
   parseUsdc: () => null,
 }));
 
@@ -52,5 +55,81 @@ describe("EventActions expired state", () => {
   it("still shows the expired banner when a past deadline missed the goal", () => {
     renderActions("9999999");
     expect(screen.getByText(/missed its funding deadline/i)).toBeTruthy();
+  });
+});
+
+describe("SponsorForm", () => {
+  it("shows the 'funding goal reached' message when remaining is zero", () => {
+    render(
+      <EventActions
+        eventId={1}
+        status="Active"
+        tiers={[]}
+        fundingDeadline={Math.floor(Date.now() / 1000) + 3600}
+        fundingGoal="10000000"
+        balance="10000000"
+      />
+    );
+
+    expect(screen.getByText(/reached its funding goal/i)).toBeTruthy();
+    expect(screen.queryByLabelText(/sponsor amount/i)).toBeNull();
+  });
+});
+
+describe("BuyTicketForm", () => {
+  it("marks a tier 'sold out' distinctly from 'over the funding goal'", () => {
+    const tiers = [
+      { name: "General", price: "1000000", supply_cap: 100, tickets_sold: 100 },
+      { name: "VIP", price: "5000000", supply_cap: 50, tickets_sold: 0 },
+    ];
+
+    render(
+      <EventActions
+        eventId={1}
+        status="Active"
+        tiers={tiers}
+        fundingDeadline={Math.floor(Date.now() / 1000) + 3600}
+        fundingGoal="10000000"
+        balance="6000000"
+      />
+    );
+
+    const options = screen.getAllByRole("option") as HTMLOptionElement[];
+    const generalOption = options.find((o) => o.textContent?.includes("General"));
+    const vipOption = options.find((o) => o.textContent?.includes("VIP"));
+
+    expect(generalOption?.textContent).toContain("sold out");
+    expect(vipOption?.textContent).toContain("over the funding goal");
+  });
+});
+
+describe("RefundPanel", () => {
+  it("shows 'nothing to refund' for a sponsor with a zero running total", async () => {
+    const { useWallet } = await import("./WalletProvider");
+    const { inowo } = await import("../../lib/contract");
+
+    vi.mocked(useWallet).mockReturnValue({
+      address: "GSPENDER123456789",
+      connecting: false,
+      error: null,
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      sign: vi.fn(),
+    });
+    vi.mocked(inowo.sponsorTotal).mockResolvedValue(BigInt(0));
+
+    render(
+      <EventActions
+        eventId={1}
+        status="Cancelled"
+        tiers={[]}
+        fundingDeadline={null}
+        fundingGoal="10000000"
+        balance="0"
+      />
+    );
+
+    const noRefundText = await screen.findByText(/no sponsorship left to refund/i);
+    expect(noRefundText).toBeTruthy();
   });
 });
