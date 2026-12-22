@@ -1,10 +1,51 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 import EventCard from "./EventCard";
 import type { InowoEvent } from "../lib/types";
 
+vi.mock("next/link", () => ({
+  default: ({ children }: { children: ReactNode }) => <>{children}</>,
+}));
+
 afterEach(cleanup);
+
+// Issue #54 — EventCard renders name, venue, formatted date, and progress correctly.
+describe("EventCard", () => {
+  const event: InowoEvent = {
+    id: 1,
+    organizer: "G".repeat(56),
+    name: "DevCon Lagos",
+    description: "A great event",
+    venue: "Eko Hotel, Lagos",
+    date_unix: 1_800_000_000,
+    funding_goal: "10000000",
+    funding_deadline: null,
+    balance: "3000000",
+    status: "Active",
+  };
+
+  it("renders the event name", () => {
+    render(<EventCard event={event} />);
+    expect(screen.getByRole("heading", { name: "DevCon Lagos" })).toBeTruthy();
+  });
+
+  it("renders the venue", () => {
+    render(<EventCard event={event} />);
+    expect(screen.getByText("Eko Hotel, Lagos")).toBeTruthy();
+  });
+
+  it("renders the formatted date", () => {
+    render(<EventCard event={event} />);
+    expect(screen.getByText("Jan 15, 2027")).toBeTruthy();
+  });
+
+  it("renders the progress percentage for a partially-funded event", () => {
+    render(<EventCard event={event} />);
+    expect(screen.getByText("30%")).toBeTruthy();
+  });
+});
 
 const LONG = "Unbrokenwordwithoutanyspaces".repeat(6);
 
