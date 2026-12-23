@@ -58,6 +58,51 @@ describe("EventActions expired state", () => {
   });
 });
 
+describe("SponsorForm", () => {
+  it("shows the 'funding goal reached' message when remaining is zero", () => {
+    render(
+      <EventActions
+        eventId={1}
+        status="Active"
+        tiers={[]}
+        fundingDeadline={Math.floor(Date.now() / 1000) + 3600}
+        fundingGoal="10000000"
+        balance="10000000"
+      />
+    );
+
+    expect(screen.getByText(/reached its funding goal/i)).toBeTruthy();
+    expect(screen.queryByLabelText(/sponsor amount/i)).toBeNull();
+  });
+});
+
+describe("BuyTicketForm", () => {
+  it("marks a tier 'sold out' distinctly from 'over the funding goal'", () => {
+    const tiers = [
+      { name: "General", price: "1000000", supply_cap: 100, tickets_sold: 100 },
+      { name: "VIP", price: "5000000", supply_cap: 50, tickets_sold: 0 },
+    ];
+
+    render(
+      <EventActions
+        eventId={1}
+        status="Active"
+        tiers={tiers}
+        fundingDeadline={Math.floor(Date.now() / 1000) + 3600}
+        fundingGoal="10000000"
+        balance="6000000"
+      />
+    );
+
+    const options = screen.getAllByRole("option") as HTMLOptionElement[];
+    const generalOption = options.find((o) => o.textContent?.includes("General"));
+    const vipOption = options.find((o) => o.textContent?.includes("VIP"));
+
+    expect(generalOption?.textContent).toContain("sold out");
+    expect(vipOption?.textContent).toContain("over the funding goal");
+  });
+});
+
 describe("RefundPanel", () => {
   it("shows 'nothing to refund' for a sponsor with a zero running total", async () => {
     const { useWallet } = await import("./WalletProvider");
@@ -70,8 +115,6 @@ describe("RefundPanel", () => {
       connect: vi.fn(),
       disconnect: vi.fn(),
       sign: vi.fn(),
-      connectedNotice: false,
-      dismissConnectedNotice: vi.fn(),
     });
     vi.mocked(inowo.sponsorTotal).mockResolvedValue(BigInt(0));
 
